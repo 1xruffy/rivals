@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Roblox Duel Arena</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+margin:0;
+background:#0f172a;
+color:white;
+}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:18px 40px;
+background:#020617;
+}
+
+.logo{
+font-weight:700;
+font-size:20px;
+}
+
+.new{
+background:#6366f1;
+border:none;
+padding:10px 16px;
+border-radius:8px;
+color:white;
+cursor:pointer;
+}
+
+.layout{
+display:grid;
+grid-template-columns:3fr 1fr;
+gap:25px;
+padding:30px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+gap:20px;
+}
+
+.card{
+background:#020617;
+border-radius:12px;
+padding:20px;
+}
+
+.players{
+display:flex;
+align-items:center;
+justify-content:space-between;
+}
+
+.player{
+text-align:center;
+cursor:pointer;
+flex:1;
+}
+
+.player:hover{
+opacity:.8;
+}
+
+.avatar{
+width:70px;
+height:70px;
+border-radius:10px;
+margin:auto;
+margin-bottom:6px;
+background:#111;
+}
+
+.score{
+font-size:24px;
+font-weight:bold;
+}
+
+.vs{
+padding:0 10px;
+opacity:.7;
+}
+
+.meta{
+text-align:center;
+margin-top:10px;
+font-size:13px;
+opacity:.8;
+}
+
+.delete{
+margin-top:10px;
+width:100%;
+background:#ef4444;
+border:none;
+padding:8px;
+border-radius:6px;
+cursor:pointer;
+}
+
+/* leaderboard */
+
+.leaderboard{
+background:#020617;
+border-radius:12px;
+padding:20px;
+}
+
+.row{
+display:flex;
+justify-content:space-between;
+padding:6px 0;
+border-bottom:1px solid rgba(255,255,255,.06);
+}
+
+/* modal */
+
+.modalBG{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.6);
+display:none;
+align-items:center;
+justify-content:center;
+}
+
+.modal{
+background:#020617;
+padding:25px;
+border-radius:10px;
+width:300px;
+}
+
+.modal input{
+width:100%;
+padding:10px;
+margin-top:10px;
+background:#0f172a;
+border:none;
+border-radius:6px;
+color:white;
+}
+
+.modal button{
+margin-top:10px;
+width:100%;
+padding:10px;
+background:#6366f1;
+border:none;
+border-radius:6px;
+color:white;
+cursor:pointer;
+}
+
+/* robux */
+
+.coin{
+animation:spin 3s linear infinite;
+display:inline-block;
+margin-left:5px;
+}
+
+@keyframes spin{
+from{transform:rotate(0)}
+to{transform:rotate(360deg)}
+}
+
+/* winner flash */
+
+.win{
+animation:flash .6s ease 3;
+}
+
+@keyframes flash{
+0%{background:#020617}
+50%{background:#14532d}
+100%{background:#020617}
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">⚔ Roblox Duel Arena</div>
+<button class="new" onclick="openModal()">New Duel</button>
+</header>
+
+<div class="layout">
+
+<div class="grid" id="duels"></div>
+
+<div class="leaderboard">
+<h3>🏆 Leaderboard</h3>
+<div id="leaderboard"></div>
+</div>
+
+</div>
+
+<div class="modalBG" id="modalBG">
+<div class="modal">
+
+<h3>Create Duel</h3>
+
+<input id="u1" placeholder="Username 1">
+<input id="u2" placeholder="Username 2">
+<input id="robux" placeholder="Robux wager">
+
+<button onclick="createDuel()">Create Duel</button>
+
+</div>
+</div>
+
+<script>
+
+let duels = JSON.parse(localStorage.getItem("duels")||"[]")
+
+function save(){
+localStorage.setItem("duels",JSON.stringify(duels))
+}
+
+/* avatar */
+
+function avatar(username){
+return `https://robohash.org/${username}?set=set5`
+}
+
+/* modal */
+
+function openModal(){
+document.getElementById("modalBG").style.display="flex"
+}
+
+modalBG.onclick=e=>{
+if(e.target===modalBG)
+modalBG.style.display="none"
+}
+
+/* create */
+
+function createDuel(){
+
+let u1=document.getElementById("u1").value.trim()
+let u2=document.getElementById("u2").value.trim()
+let robux=document.getElementById("robux").value||0
+
+if(!u1||!u2){
+alert("Enter both usernames")
+return
+}
+
+duels.push({
+p1:u1,
+p2:u2,
+a1:avatar(u1),
+a2:avatar(u2),
+s1:0,
+s2:0,
+robux
+})
+
+save()
+render()
+
+modalBG.style.display="none"
+
+}
+
+/* scoring */
+
+function addScore(i,p){
+
+let d=duels[i]
+
+if(d.s1>=5||d.s2>=5) return
+
+if(p==1) d.s1++
+else d.s2++
+
+save()
+render()
+
+}
+
+/* delete */
+
+function deleteDuel(i){
+
+duels.splice(i,1)
+
+save()
+render()
+
+}
+
+/* leaderboard */
+
+function buildLeaderboard(){
+
+let stats={}
+
+duels.forEach(d=>{
+
+if(d.s1>=5)
+stats[d.p1]=(stats[d.p1]||0)+1
+
+if(d.s2>=5)
+stats[d.p2]=(stats[d.p2]||0)+1
+
+})
+
+let sorted=Object.entries(stats).sort((a,b)=>b[1]-a[1])
+
+let html=""
+
+sorted.forEach(p=>{
+html+=`<div class="row"><span>${p[0]}</span><span>${p[1]} wins</span></div>`
+})
+
+document.getElementById("leaderboard").innerHTML=html
+
+}
+
+/* render */
+
+function render(){
+
+let grid=document.getElementById("duels")
+
+grid.innerHTML=""
+
+duels.forEach((d,i)=>{
+
+let winner=""
+
+if(d.s1>=5) winner=`🏆 ${d.p1} wins`
+if(d.s2>=5) winner=`🏆 ${d.p2} wins`
+
+grid.innerHTML+=`
+
+<div class="card ${d.s1>=5||d.s2>=5?'win':''}">
+
+<div class="players">
+
+<div class="player" onclick="addScore(${i},1)">
+<img class="avatar" src="${d.a1}">
+<div>${d.p1}</div>
+<div class="score">${d.s1}</div>
+</div>
+
+<div class="vs">VS</div>
+
+<div class="player" onclick="addScore(${i},2)">
+<img class="avatar" src="${d.a2}">
+<div>${d.p2}</div>
+<div class="score">${d.s2}</div>
+</div>
+
+</div>
+
+<div class="meta">
+First to 5 • ${d.robux} <span class="coin">🪙</span>
+<br>${winner}
+</div>
+
+<button class="delete" onclick="deleteDuel(${i})">
+Delete Duel
+</button>
+
+</div>
+
+`
+
+})
+
+buildLeaderboard()
+
+}
+
+render()
+
+</script>
+
+</body>
+</html>
